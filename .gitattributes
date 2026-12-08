@@ -19,3 +19,4 @@
 # break the byte-exact artifact comparison in `openapi_spec`. JSON is always
 # text, so pin the whole class rather than the two files that bite today.
 *.json                            text eol=lf
+**/llms.txt                       text eol=lf

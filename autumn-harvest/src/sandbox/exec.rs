@@ -285,6 +285,7 @@ enum End {
 
 /// A pidfd of `pid`. It becomes readable when the process exits, and it
 /// does not reap the process. `None` before Linux 5.3.
+#[allow(deprecated)] // OwnedFd guarantees fd ownership across AsyncFd lifetime (RUSTSEC-2026-0386)
 fn open_pidfd(pid: i32) -> Option<tokio::io::unix::AsyncFd<OwnedFd>> {
     // SAFETY: pidfd_open takes a pid and flags. It returns a new descriptor
     // with close-on-exec, or -1.

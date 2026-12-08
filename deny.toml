@@ -131,14 +131,8 @@ ignore = [
     # anymore; `cargo tree --workspace --all-features` has zero h2 0.3.x
     # or 0.4.x-below-0.4.16 instances.
 
-    # RUSTSEC-2026-0173 — proc-macro-error2 2.0.1 is unmaintained (not a
-    # vulnerability). Pulled by validator_derive -> validator -> autumn-web;
-    # no direct use in this repo. "No safe upgrade is available" per the
-    # advisory. Nothing to bump; the maintenance signal belongs to
-    # autumn-web's dependency on `validator`.
-    # Revisit: if autumn-web drops or replaces `validator`, or
-    # proc-macro-error2 gains a maintained release.
-    { id = "RUSTSEC-2026-0173", reason = "unmaintained, no safe upgrade exists; entirely inside autumn-web's `validator` dependency, not used directly here. Revisit: autumn-web drops/replaces validator, or proc-macro-error2 is revived." },
+    # RUSTSEC-2026-0173 — proc-macro-error2 2.0.1 was cleared from Cargo.lock
+    # by `cargo update` (validator moved off proc-macro-error2).
 
     # RUSTSEC-2023-0071 — rsa 0.9.10 Marvin Attack (timing side-channel on
     # private-key ops). Pulled by jsonwebtoken -> autumn-web; whether this is
@@ -226,28 +220,43 @@ ignore = [
     # directly, so the swap is behavior-invisible to it. No new packages
     # added to Cargo.lock, only the legacy cluster removed.
 
-    # RUSTSEC-2024-0449 — unsafe-libyaml is unmaintained. Its repository was
-    # archived on 2024-03-25, and 0.2.11 is the last release. This is an
-    # `unmaintained` notice, not a vulnerability. The advisory reached the
-    # database on 2026-10-12 and turned every cargo-deny run red, on
-    # `trunk-dev` too.
-    #
-    # The only path is `serde_yaml` 0.9.34, itself deprecated. Two crates
-    # pull it in:
-    # - `autumn-web` 0.8.0 (external, a normal dependency). It is not ours
-    #   to change, so this entry stays until it moves off `serde_yaml`.
-    # - our own dev-dependency in autumn-harvest/Cargo.toml. Three test
-    #   guards (`slo_pack_docs`, `supply_chain_ci`, `formal_trace_coverage`)
-    #   parse checked-in YAML with it. Tests never ship, and they read only
-    #   files in this repository, so no untrusted input reaches the parser.
-    #
-    # Dropping our dev-dependency alone would not clear the advisory, since
-    # `autumn-web` keeps the crate in the graph. The advisory names
-    # `saphyr` / `serde-saphyr` and `noyalib` as safe replacements.
-    #
-    # Revisit: when `autumn-web` drops `serde_yaml`, move the three guards
-    # to a maintained parser and delete this entry.
-    { id = "RUSTSEC-2024-0449", reason = "unmaintained, not a vulnerability: unsafe-libyaml arrives only through the deprecated serde_yaml, which autumn-web 0.8.0 (external) depends on; our own use is a dev-dependency that parses checked-in YAML in three test guards. Revisit: autumn-web drops serde_yaml." },
+    # RUSTSEC-2026-0440 — astral-tokio-tar 0.6.4 is unmaintained (no safe
+    # upgrade available). Pulled only by dev-dependency testcontainers 0.27.3;
+    # never compiled into any shipped library or binary.
+    # Revisit: testcontainers replaces astral-tokio-tar (e.g. with tar-codec).
+    { id = "RUSTSEC-2026-0440", reason = "unmaintained, no safe upgrade exists; dev-only transitive dependency via testcontainers 0.27.3, never shipped in release builds. Revisit: testcontainers migrates off astral-tokio-tar." },
+
+    # RUSTSEC-2026-0543 / RUSTSEC-2026-0555 — chrono 0.4.45 and chrono-tz 0.10.4
+    # unmaintained notices (2026-11; no vulnerability, no safe upgrade exists).
+    # Revisit: workspace migration to jiff/time, or chrono maintenance resumes.
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained notice (not a vulnerability), no safe upgrade exists; chrono is part of the current 0.7 workspace API. Revisit: workspace migration to jiff/time or chrono maintenance resumes." },
+    { id = "RUSTSEC-2026-0555", reason = "unmaintained notice (not a vulnerability), no safe upgrade exists; chrono-tz pairs with chrono for cron schedule timezone evaluation. Revisit: workspace migration to jiff/tzdb or chrono-tz maintenance resumes." },
+
+    # RUSTSEC-2026-0441 — pin-utils 0.1.1 is unmaintained (not a vulnerability,
+    # no safe upgrade exists). Transitive via futures-util; no direct workspace use.
+    # Revisit: futures-util drops pin-utils.
+    { id = "RUSTSEC-2026-0441", reason = "unmaintained notice (not a vulnerability), no safe upgrade exists; transitive via futures-util with no direct workspace dependency. Revisit: futures-util drops pin-utils." },
+
+    # RUSTSEC-2026-0387 — crypto-bigint 0.5.5 timing variability. Pulled only
+    # via rsa 0.9.10 -> jsonwebtoken -> autumn-web 0.8.0 (same external chain
+    # deferred under RUSTSEC-2023-0071; crypto-bigint 0.6+ is semver-breaking
+    # for rsa 0.9). Revisit: autumn-web / rsa upgrades onto crypto-bigint >= 0.6.
+    { id = "RUSTSEC-2026-0387", reason = "undetermined from this repo: reached only via rsa 0.9.10 -> jsonwebtoken -> autumn-web 0.8.0 (same external chain as RUSTSEC-2023-0071; no semver-compatible patch for rsa 0.9). Revisit: rsa/autumn-web upgrades to crypto-bigint >= 0.6." },
+
+    # RUSTSEC-2026-0620 — curve25519-dalek AVX-512 backend bug. Our 5.x instance
+    # upgraded to patched 5.1.0; the remaining 4.1.3 transitive pin only enables
+    # the vulnerable AVX-512 backend on nightly with `--cfg curve25519_dalek_backend=\"unstable_avx512\"`,
+    # which this stable-toolchain workspace never sets. Verdict: unreachable.
+    # Revisit: upstream transitive dependency bumps curve25519-dalek past 5.0.0.
+    { id = "RUSTSEC-2026-0620", reason = "unreachable: 5.x instance is patched (5.1.0); remaining transitive 4.1.3 instance only activates the vulnerable AVX-512 backend on nightly with unstable_avx512 cfg, never enabled in stable builds. Revisit: transitive consumer bumps curve25519-dalek to >= 5.1.0." },
+
+    # RUSTSEC-2026-0459 — libsqlite3-sys 0.38.2 (SQLite < 3.54.0 mismatched WAL
+    # page-size local file read). rusqlite 0.41 (which bumps libsqlite3-sys to
+    # 0.39+) requires rustc 1.89, above workspace MSRV 1.88.0, and external
+    # autumn-web 0.8.0 also pins ^0.38. Unreachable on server-owned SQLite DB
+    # paths where untrusted local sibling -wal files are never opened.
+    # Revisit: workspace MSRV rises to >= 1.89 (rusqlite >= 0.41) and autumn-web bumps libsqlite3-sys.
+    { id = "RUSTSEC-2026-0459", reason = "unreachable in server-owned SQLite paths (requires opening a local DB alongside an attacker-crafted mismatched-page-size -wal file); rusqlite 0.41 / libsqlite3-sys >= 0.39 requires rustc 1.89 (above workspace MSRV 1.88.0) and autumn-web 0.8.0 pins ^0.38. Revisit: MSRV >= 1.89 and autumn-web bumps libsqlite3-sys." },
 ]
 
 # ---------------------------------------------------------------------------
