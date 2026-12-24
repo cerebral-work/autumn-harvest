@@ -48,3 +48,18 @@ docs/perf-artifacts/**/.staging-*/
 # Local DAG runner & telemetry scratch
 .dagrun/
 .dagr/
+
+# Agent files are local to each machine, never tracked.
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.claude/
+.agents/
+.codex/
+.cursor/
+.gemini/
+.omp/
+.rtk/
+.saga/
+.windsurf/
